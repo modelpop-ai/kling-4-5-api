@@ -4,7 +4,9 @@
  */
 
 import fs from 'node:fs'
+import path from 'node:path'
 import crypto from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 
 const BASE_URL = (process.env.MODELPOP_BASE_URL || 'https://modelpop.dev').replace(/\/+$/, '')
 const MODEL_ID = 'kling-4.5-preview'
@@ -26,11 +28,18 @@ export function isTrustedAuthUrl(targetUrl, baseUrl = BASE_URL) {
 }
 
 export function buildDownloadHeaders(downloadUrl, apiKey, baseUrl = BASE_URL) {
-  const headers = { 'User-Agent': 'kling-4-5-api-node/1.0.0' }
+  const headers = { 'User-Agent': 'kling-4-5-api-node/1.1.0' }
   if (isTrustedAuthUrl(downloadUrl, baseUrl)) {
     headers.Authorization = `Bearer ${apiKey}`
   }
   return headers
+}
+
+function buildRequestSignal(requestTimeoutMs) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' && requestTimeoutMs > 0) {
+    return AbortSignal.timeout(requestTimeoutMs)
+  }
+  return undefined
 }
 
 export function buildKling45Payload({
@@ -52,6 +61,9 @@ export function buildKling45Payload({
   const cleanEnd = String(endImageUrl || '').trim()
   if (cleanStart && !/^https:\/\//i.test(cleanStart)) throw new Error('startImageUrl must be a public https:// URL.')
   if (cleanEnd && !/^https:\/\//i.test(cleanEnd)) throw new Error('endImageUrl must be a public https:// URL.')
+  if (cleanEnd && !cleanStart) {
+    throw new Error('kling-4.5-preview requires startImageUrl whenever endImageUrl is provided.')
+  }
 
   const body = {
     model: MODEL_ID,
@@ -93,21 +105,34 @@ export async function generateKling45Video(opts) {
   const idemKey = opts.idempotencyKey || `k45-${crypto.randomBytes(8).toString('hex')}`
   const pollIntervalMs = opts.pollIntervalMs ?? 15_000
   const timeoutMs = opts.timeoutMs ?? 1_200_000
+  const requestTimeoutMs = opts.requestTimeoutMs ?? 60_000
 
   let created = null
   let lastErr = null
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetchImpl(`${root}/v1/videos`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'Idempotency-Key': idemKey,
-        'User-Agent': 'kling-4-5-api-node/1.0.0',
-      },
-      body: JSON.stringify(payload),
-    })
+    let res
+    try {
+      res = await fetchImpl(`${root}/v1/videos`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'Idempotency-Key': idemKey,
+          'User-Agent': 'kling-4-5-api-node/1.1.0',
+        },
+        body: JSON.stringify(payload),
+        signal: buildRequestSignal(requestTimeoutMs),
+      })
+    } catch (err) {
+      lastErr = err
+      if (attempt < 2) {
+        await sleepImpl(Math.min(3000 * (attempt + 1), pollIntervalMs))
+        continue
+      }
+      throw new Error(`Kling 4.5 create network/timeout error after retries: ${err?.message || err}`)
+    }
+
     const text = await res.text()
     try {
       const json = JSON.parse(text)
@@ -155,9 +180,16 @@ export async function generateKling45Video(opts) {
       throw new Error(`Kling 4.5 task ${taskId} failed (auto $0 refunded): ${JSON.stringify(state)}`)
     }
     await sleepImpl(pollIntervalMs)
-    const pollRes = await fetchImpl(`${root}/v1/videos/${taskId}`, {
-      headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
-    })
+    let pollRes
+    try {
+      pollRes = await fetchImpl(`${root}/v1/videos/${taskId}`, {
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+        signal: buildRequestSignal(requestTimeoutMs),
+      })
+    } catch {
+      // Transient TCP reset / ECONNRESET / single-request timeout during 5-15 min queue — keep polling until deadline
+      continue
+    }
     const pollText = await pollRes.text()
     if (TRANSIENT_STATUS.has(pollRes.status)) continue
     let parsedPoll
@@ -178,31 +210,40 @@ export async function generateKling45Video(opts) {
   throw err
 }
 
-if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}` || process.argv[1]?.endsWith('kling45.mjs')) {
-  const args = process.argv.slice(2)
+export function parseCliArgs(argv) {
   const get = (flag, fallback = '') => {
-    const i = args.indexOf(flag)
-    return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback
+    const i = argv.indexOf(flag)
+    return i >= 0 && i + 1 < argv.length ? argv[i + 1] : fallback
   }
-  const prompt = get('--prompt')
-  if (!prompt) {
-    console.error('Usage: node kling45.mjs --prompt "..." [--duration 10] [--ratio 16:9] [--start-image https://...] [--end-image https://...] [--out out.mp4]')
-    process.exit(1)
-  }
-  const res = await generateKling45Video({
-    prompt,
+  const timeoutSec = Number(get('--timeout', '1200'))
+  return {
+    prompt: get('--prompt'),
     duration: Number(get('--duration', '5')),
     aspectRatio: get('--ratio', '16:9'),
     startImageUrl: get('--start-image', ''),
     endImageUrl: get('--end-image', ''),
     idempotencyKey: get('--idempotency-key', '') || undefined,
-  })
-  const out = get('--out')
-  if (out) {
-    const dl = await fetch(res.videoUrl, { headers: buildDownloadHeaders(res.videoUrl, process.env.MODELPOP_API_KEY || '', BASE_URL) })
+    timeoutMs: Number.isFinite(timeoutSec) && timeoutSec > 0 ? timeoutSec * 1000 : 1_200_000,
+    out: get('--out', ''),
+  }
+}
+
+const isMain = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (isMain) {
+  const cli = parseCliArgs(process.argv.slice(2))
+  if (!cli.prompt) {
+    console.error('Usage: node kling45.mjs --prompt "..." [--duration 10] [--ratio 16:9] [--start-image https://...] [--end-image https://...] [--timeout 1200] [--out out.mp4]')
+    process.exit(1)
+  }
+  const res = await generateKling45Video(cli)
+  if (cli.out) {
+    const dl = await fetch(res.videoUrl, {
+      headers: buildDownloadHeaders(res.videoUrl, process.env.MODELPOP_API_KEY || '', BASE_URL),
+      signal: buildRequestSignal(180_000),
+    })
     if (!dl.ok) throw new Error(`Download failed HTTP ${dl.status}`)
-    fs.writeFileSync(out, Buffer.from(await dl.arrayBuffer()))
-    res.savedFile = out
+    fs.writeFileSync(cli.out, Buffer.from(await dl.arrayBuffer()))
+    res.savedFile = cli.out
   }
   const { raw: _raw, ...summary } = res
   console.log(JSON.stringify(summary, null, 2))

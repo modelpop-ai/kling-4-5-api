@@ -2,6 +2,7 @@
 
 Minimal, zero-dependency **Python** and **Node.js 18+** CLI & SDK for **Kling 4.5 Preview (`kling-4.5-preview`)** — native **`1080P` (`1920×1080`)**, **`4–45` second continuous single-pass shots**, synchronized **44.1 kHz stereo audio**, and `start_image_url` / `end_image_url` keyframe control over OpenAI-compatible `POST /v1/videos` at a flat **`$0.149/s`** (**24% below official/fal promo & 39% below official list**), with `Idempotency-Key` retry protection and automatic **`$0` refunds on failed renders**.
 
+- **Full Audited Comparison Guide (EN + ZH):** https://modelpop.dev/blog/seedance-2-6-vs-kling-4-5-api-pricing-guide-2026
 - **Live Pricing & Calculator (`GET /api/pricing`):** https://modelpop.dev/pricing/kling-4.5-preview
 - **30-Day Public `$0` Failure Refund Telemetry:** https://modelpop.dev/api/public/reliability
 - **Open-Source Daily Pricing Tracker:** [modelpop-ai/benchmarks](https://github.com/modelpop-ai/benchmarks) · [Hugging Face Space](https://huggingface.co/spaces/modelpop-ai/multimodal-ai-api-pricing-2026)
@@ -25,15 +26,15 @@ Minimal, zero-dependency **Python** and **Node.js 18+** CLI & SDK for **Kling 4.
 Think of ModelPop's **`kling-4.5-preview`** route like an **async Batch API for production video pipelines**:
 - **Typical render time:** **`~5 minutes`** (`8–15 minutes` during evening peaks or 15–45s continuous shots).
 - **Best fit:** Automated batch pipelines (n8n, ComfyUI, YouTube/ad creatives, storyboard renders, overnight runs) where saving `$2.16–$4.36` on every 45s 1080P take matters far more than sub-minute live preview latency.
-- **Built-in SDK defaults:** Polls every `15s` with a **`1200s` (20-minute) bounded timeout**, retries transient `429/5xx`/non-JSON poll responses, attaches a deterministic `Idempotency-Key` (`24h` `$0` replay), and strips `Authorization: Bearer` on third-party CDN downloads.
+- **Built-in SDK defaults:** Polls every `15s` with a **`1200s` (20-minute) bounded timeout** (`--timeout` on both Python & Node CLIs), attaches `60s` per-request timeouts, retries transient `429/5xx`, socket timeouts, TCP resets (`ECONNRESET`), and non-JSON poll responses, attaches a deterministic `Idempotency-Key` (`24h` `$0` replay), and strips `Authorization: Bearer` on third-party CDN downloads.
 
 ---
 
-## Built-In `$0` Pre-Flight Guardrails
+## Built-In `$0` Pre-Flight Guardrails (Aligned 1:1 with Production MCP `v1.1.7`)
 
 1. **Integer Duration Only (`4..45`):** Rejects durations outside `4..45` seconds pre-flight (`$0` charged).
 2. **Prompt Length Guard (`≤ 2,500` chars):** Validates prompt length pre-flight before hitting the API.
-3. **Public `https://` Start/End Frame Check:** Enforces public `https://` URLs on `start_image_url` / `end_image_url` (rejects inline `data:` base64 pre-flight).
+3. **Start/End Keyframe Dependency & HTTPS Guard:** Rejects `end_image_url` without `start_image_url` and enforces public `https://` URLs on both fields (rejects inline `data:` base64 pre-flight).
 
 ---
 
@@ -96,6 +97,13 @@ Poll `GET https://modelpop.dev/v1/videos/<id>` every `15` seconds (`>= 20 min` t
 - **Agent Skills (`npx skills add modelpop-ai/skills`, `v1.2.0`):** https://github.com/modelpop-ai/skills
 - **ComfyUI Nodes (`comfyui-modelpop`) & n8n Node (`n8n-nodes-modelpop`):** https://github.com/modelpop-ai/comfyui-modelpop · https://github.com/modelpop-ai/n8n-nodes-modelpop
 - **Companion Zero-Dependency SDKs:** [`seedance-2-6-api`](https://github.com/modelpop-ai/seedance-2-6-api) · [`magi-2-api`](https://github.com/modelpop-ai/magi-2-api) · [`happywan-api`](https://github.com/modelpop-ai/happywan-api) · [`midjourney-rest-api`](https://github.com/modelpop-ai/midjourney-rest-api) · [`nano-banana-3-api`](https://github.com/modelpop-ai/nano-banana-3-api)
+
+## Run Unit Tests (Zero External Dependencies)
+
+```bash
+python3 -m unittest discover -s . -p "test_*.py" -v
+node --test test_kling45.mjs
+```
 
 ## License
 

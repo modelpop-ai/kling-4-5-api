@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import socket
 import sys
 import time
 import urllib.error
@@ -23,7 +24,7 @@ TRANSIENT_HTTP_CODES = {429, 500, 502, 503, 504}
 
 
 class TransientAPIError(RuntimeError):
-    """Raised on retryable HTTP 429/5xx or non-JSON upstream responses."""
+    """Raised on retryable HTTP 429/5xx, socket/timeout disconnects, or non-JSON upstream responses."""
 
 
 def is_trusted_auth_url(target_url: str, base_url: str = DEFAULT_BASE_URL) -> bool:
@@ -40,7 +41,7 @@ def is_trusted_auth_url(target_url: str, base_url: str = DEFAULT_BASE_URL) -> bo
 
 def build_download_headers(download_url: str, api_key: str, base_url: str = DEFAULT_BASE_URL) -> dict[str, str]:
     """Attach Authorization Bearer ONLY for trusted ModelPop hosts (never leak keys to third-party CDNs)."""
-    headers = {"User-Agent": "kling-4-5-api-python/1.0.0"}
+    headers = {"User-Agent": "kling-4-5-api-python/1.1.0"}
     if is_trusted_auth_url(download_url, base_url):
         headers["Authorization"] = f"Bearer {api_key}"
     return headers
@@ -68,6 +69,8 @@ def build_kling45_payload(
         raise ValueError(f"start_image_url must be a public https:// URL (got {clean_start[:40]!r}).")
     if clean_end and not clean_end.lower().startswith("https://"):
         raise ValueError(f"end_image_url must be a public https:// URL (got {clean_end[:40]!r}).")
+    if clean_end and not clean_start:
+        raise ValueError("kling-4.5-preview requires start_image_url whenever end_image_url is provided.")
 
     body: dict[str, Any] = {
         "model": MODEL_ID,
@@ -112,7 +115,7 @@ def _request_json(
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Accept": "application/json",
-        "User-Agent": "kling-4-5-api-python/1.0.0",
+        "User-Agent": "kling-4-5-api-python/1.1.0",
     }
     data = None
     if payload is not None:
@@ -137,8 +140,8 @@ def _request_json(
         if exc.code in TRANSIENT_HTTP_CODES:
             raise TransientAPIError(f"Transient HTTP {exc.code} on {method} {url}: {body[:300]}") from exc
         raise RuntimeError(f"HTTP {exc.code} on {method} {url}: {body[:500]}") from exc
-    except urllib.error.URLError as exc:
-        raise TransientAPIError(f"Network error on {method} {url}: {exc}") from exc
+    except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
+        raise TransientAPIError(f"Network/timeout error on {method} {url}: {exc}") from exc
 
 
 def generate_kling45_video(
