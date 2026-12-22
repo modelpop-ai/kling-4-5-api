@@ -17,20 +17,20 @@ Minimal, zero-dependency **Python** and **Node.js 18+** CLI & SDK for **Kling 4.
 | Kling Official / fal.ai Promo (`1080P`) | `1080P` + Native Audio | `$0.197/s` | `$0.985` | `$2.955` | `$8.865` | Official promo baseline |
 | Kling Official List (`1080P`) | `1080P` + Native Audio | `$0.246/s` | `$1.230` | `$3.690` | `$11.070` | Standard list baseline |
 
-*`$0/month` subscription · `0%` top-up fee (`$5` min prepaid, Card / Apple Pay / Alipay) · Native `1080P` only (no low-res 480p filler).*
+*`$0/month` subscription · `0%` top-up fee (`$5` min prepaid via Waffo Pancake MoR — Card / Apple Pay / Google Pay / Alipay / WeChat Pay & local wallets) · **2-tier cross-site redundancy** · Native `1080P` only (no low-res 480p filler).*
 
 ---
 
-## Transparent Queue Positioning (Why It's 24%–39% Cheaper)
+## Multi-Tier Queue Positioning (Why It's 24%–39% Cheaper)
 
-Think of ModelPop's **`kling-4.5-preview`** route like an **async Batch API for production video pipelines**:
+ModelPop's **`kling-4.5-preview`** route runs on **2-tier cross-site redundancy** optimized for production video pipelines:
 - **Typical render time:** **`~5 minutes`** (`8–15 minutes` during evening peaks or 15–45s continuous shots).
 - **Best fit:** Automated batch pipelines (n8n, ComfyUI, YouTube/ad creatives, storyboard renders, overnight runs) where saving `$2.16–$4.36` on every 45s 1080P take matters far more than sub-minute live preview latency.
 - **Built-in SDK defaults:** Polls every `15s` with a **`1200s` (20-minute) bounded timeout** (`--timeout` on both Python & Node CLIs), attaches `60s` per-request timeouts, retries transient `429/5xx`, socket timeouts, TCP resets (`ECONNRESET`), and non-JSON poll responses, attaches a deterministic `Idempotency-Key` (`24h` `$0` replay), and strips `Authorization: Bearer` on third-party CDN downloads.
 
 ---
 
-## Built-In `$0` Pre-Flight Guardrails (Aligned 1:1 with Production MCP `v1.1.7`)
+## Built-In `$0` Pre-Flight Guardrails (Aligned 1:1 with Production MCP `v1.1.8`)
 
 1. **Integer Duration Only (`4..45`):** Rejects durations outside `4..45` seconds pre-flight (`$0` charged).
 2. **Prompt Length Guard (`≤ 2,500` chars):** Validates prompt length pre-flight before hitting the API.
@@ -93,10 +93,10 @@ Poll `GET https://modelpop.dev/v1/videos/<id>` every `15` seconds (`>= 20 min` t
 
 ## Ecosystem Integrations (All MIT Open-Source)
 
-- **Hosted Remote HTTP MCP (`https://modelpop.dev/mcp`, `v1.1.7`) & npm Server:** https://github.com/modelpop-ai/modelpop-mcp-server
-- **Agent Skills (`npx skills add modelpop-ai/skills`, `v1.2.0`):** https://github.com/modelpop-ai/skills
-- **ComfyUI Nodes (`comfyui-modelpop`) & n8n Node (`n8n-nodes-modelpop`):** https://github.com/modelpop-ai/comfyui-modelpop · https://github.com/modelpop-ai/n8n-nodes-modelpop
-- **Companion Zero-Dependency SDKs:** [`seedance-2-6-api`](https://github.com/modelpop-ai/seedance-2-6-api) · [`magi-2-api`](https://github.com/modelpop-ai/magi-2-api) · [`happywan-api`](https://github.com/modelpop-ai/happywan-api) · [`midjourney-rest-api`](https://github.com/modelpop-ai/midjourney-rest-api) · [`nano-banana-3-api`](https://github.com/modelpop-ai/nano-banana-3-api)
+- **Hosted Remote HTTP MCP (`https://modelpop.dev/mcp`, `v1.1.8` · `mcptry 100/100`, `#1` in Design & Creative) & npm Server:** https://github.com/modelpop-ai/modelpop-mcp-server
+- **Agent Skills (`npx skills add modelpop-ai/skills`, `v1.2.1`):** https://github.com/modelpop-ai/skills
+- **ComfyUI Manager (Official 1-Click Install, `v1.0.2`) & n8n Node (`v1.0.4`):** https://github.com/modelpop-ai/comfyui-modelpop · https://github.com/modelpop-ai/n8n-nodes-modelpop
+- **Companion Zero-Dependency SDKs:** [`claude-opus-5-6-api`](https://github.com/modelpop-ai/claude-opus-5-6-api) · [`gpt-6-3-astra-api`](https://github.com/modelpop-ai/gpt-6-3-astra-api) · [`seedance-2-6-api`](https://github.com/modelpop-ai/seedance-2-6-api) · [`minimax-h3-api`](https://github.com/modelpop-ai/minimax-h3-api) · [`magi-2-api`](https://github.com/modelpop-ai/magi-2-api) · [`happywan-api`](https://github.com/modelpop-ai/happywan-api) · [`midjourney-rest-api`](https://github.com/modelpop-ai/midjourney-rest-api) · [`nano-banana-3-api`](https://github.com/modelpop-ai/nano-banana-3-api)
 
 ## Run Unit Tests (Zero External Dependencies)
 
