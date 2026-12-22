@@ -17,7 +17,28 @@ Minimal, zero-dependency **Python** and **Node.js 18+** CLI & SDK for **Kling 4.
 | Kling Official / fal.ai Promo (`1080P`) | `1080P` + Native Audio | `$0.197/s` | `$0.985` | `$2.955` | `$8.865` | Official promo baseline |
 | Kling Official List (`1080P`) | `1080P` + Native Audio | `$0.246/s` | `$1.230` | `$3.690` | `$11.070` | Standard list baseline |
 
-*`$0/month` subscription · `0%` top-up fee (`$5` min prepaid via Waffo Pancake MoR — Card / Apple Pay / Google Pay / Alipay / WeChat Pay & local wallets) · **2-tier cross-site redundancy** · Native `1080P` only (no low-res 480p filler).*
+*`$0/month` subscription · `0%` top-up fee (`$5` min prepaid via Waffo Pancake MoR — Card / Apple Pay / Google Pay / Alipay / WeChat Pay & local wallets; consumed API credits are non-refundable, remaining unused prepaid balance refundable within 14 days) · **2-tier cross-site redundancy** · Native `1080P` only (no low-res 480p filler).*
+
+---
+
+## Copy-Ready `cURL` — 45s Native `1080P` One-Take (`$6.705` vs `$8.87–$11.07`)
+
+```bash
+curl -sS -X POST https://modelpop.dev/v1/videos \
+  -H "Authorization: Bearer $MODELPOP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: kling45-45s-$(date +%s)" \
+  -d '{
+    "model": "kling-4.5-preview",
+    "prompt": "Continuous 45-second single-take Steadicam shot gliding from a misty Kyoto bamboo path into a warm lantern-lit teahouse kitchen, panning past a steaming cast-iron kettle and out onto a rain-kissed moss garden; natural gravel footsteps, boiling water hiss, soft bamboo rustle, and distant temple bell.",
+    "duration": 45,
+    "resolution": "1080P",
+    "aspect_ratio": "16:9",
+    "generate_audio": true
+  }'
+```
+
+Poll `GET https://modelpop.dev/v1/videos/<id>` every `15` seconds (`>= 20 min` client timeout) until `status` is `completed`, then download `video_url` (or `GET /v1/videos/<id>/content`). Add optional `"start_image_url"` and `"end_image_url"` (public `https://` URLs) for keyframe-guided transitions.
 
 ---
 
@@ -70,24 +91,6 @@ node kling45.mjs \
   --ratio 16:9 \
   --out alpine_train_20s.mp4
 ```
-
-## Minimal `curl` Example (`POST /v1/videos`)
-
-```bash
-curl -sS -X POST https://modelpop.dev/v1/videos \
-  -H "Authorization: Bearer $MODELPOP_API_KEY" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: kling45-demo-$(date +%s)" \
-  -d '{
-    "model": "kling-4.5-preview",
-    "prompt": "Continuous 10-second tracking shot through a sunlit botanical conservatory as mist sprays across glass arches, soft water mist and distant birdsong",
-    "duration": 10,
-    "resolution": "1080P",
-    "aspect_ratio": "16:9"
-  }'
-```
-
-Poll `GET https://modelpop.dev/v1/videos/<id>` every `15` seconds (`>= 20 min` timeout) until `status` is `completed`, then download `video_url` (or `GET /v1/videos/<id>/content`).
 
 ---
 
