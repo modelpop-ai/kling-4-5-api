@@ -51,7 +51,7 @@ ModelPop's **`kling-4.5-preview`** route runs on **2-tier cross-site redundancy*
 
 ---
 
-## Built-In `$0` Pre-Flight Guardrails (Aligned 1:1 with Production MCP `v1.1.8`)
+## Built-In `$0` Pre-Flight Guardrails (Aligned 1:1 with Production MCP `v1.1.10`)
 
 1. **Integer Duration Only (`4..45`):** Rejects durations outside `4..45` seconds pre-flight (`$0` charged).
 2. **Prompt Length Guard (`≤ 2,500` chars):** Validates prompt length pre-flight before hitting the API.
@@ -96,9 +96,9 @@ node kling45.mjs \
 
 ## Ecosystem Integrations (All MIT Open-Source)
 
-- **Hosted Remote HTTP MCP (`https://modelpop.dev/mcp`, `v1.1.8` · `mcptry 100/100`, `#1` in Design & Creative) & npm Server:** https://github.com/modelpop-ai/modelpop-mcp-server
-- **Agent Skills (`npx skills add modelpop-ai/skills`, `v1.2.1`):** https://github.com/modelpop-ai/skills
-- **ComfyUI Manager (Official 1-Click Install, `v1.0.2`) & n8n Node (`v1.0.4`):** https://github.com/modelpop-ai/comfyui-modelpop · https://github.com/modelpop-ai/n8n-nodes-modelpop
+- **Hosted Remote HTTP MCP (`https://modelpop.dev/mcp`, `v1.1.10` · `mcptry 100/100`, `#1` in Design & Creative) & npm Server:** https://github.com/modelpop-ai/modelpop-mcp-server
+- **Agent Skills (`npx skills add modelpop-ai/skills`, `v1.2.3`):** https://github.com/modelpop-ai/skills
+- **ComfyUI Manager (Official 1-Click Install, `v1.0.3`) & n8n Node (`v1.0.6`):** https://github.com/modelpop-ai/comfyui-modelpop · https://github.com/modelpop-ai/n8n-nodes-modelpop
 - **Companion Zero-Dependency SDKs:** [`claude-opus-5-6-api`](https://github.com/modelpop-ai/claude-opus-5-6-api) · [`gpt-6-3-astra-api`](https://github.com/modelpop-ai/gpt-6-3-astra-api) · [`seedance-2-6-api`](https://github.com/modelpop-ai/seedance-2-6-api) · [`minimax-h3-api`](https://github.com/modelpop-ai/minimax-h3-api) · [`magi-2-api`](https://github.com/modelpop-ai/magi-2-api) · [`happywan-api`](https://github.com/modelpop-ai/happywan-api) · [`midjourney-rest-api`](https://github.com/modelpop-ai/midjourney-rest-api) · [`nano-banana-3-api`](https://github.com/modelpop-ai/nano-banana-3-api)
 
 ## Run Unit Tests (Zero External Dependencies)
